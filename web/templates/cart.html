@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Cart - MiniShop{% endblock %}
+{% block content %}
+<h1>Your cart</h1>
+{% if lines %}
+<table>
+  <tr><th>Product</th><th>Price</th><th>Qty</th><th>Subtotal</th><th></th></tr>
+  {% for l in lines %}
+  <tr>
+    <td><a href="{{ url_for('product', product_id=l.product.id) }}">{{ l.product.name }}</a></td>
+    <td>${{ "%.2f"|format(l.product.price) }}</td>
+    <td>
+      <form method="post" class="inline">
+        <input type="hidden" name="product_id" value="{{ l.product.id }}">
+        <input type="hidden" name="action" value="update">
+        <input type="number" name="quantity" value="{{ l.quantity }}" min="1">
+        <button class="small">Update</button>
+      </form>
+    </td>
+    <td>${{ "%.2f"|format(l.subtotal) }}</td>
+    <td>
+      <form method="post" class="inline">
+        <input type="hidden" name="product_id" value="{{ l.product.id }}">
+        <input type="hidden" name="action" value="remove">
+        <button class="small secondary">Remove</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+  <tr class="total"><td colspan="3">Total</td><td>${{ "%.2f"|format(total) }}</td><td></td></tr>
+</table>
+<p><a class="button" href="{{ url_for('checkout') }}">Checkout</a></p>
+{% else %}
+<p>Your cart is empty. <a href="{{ url_for('index') }}">Go shopping</a>.</p>
+{% endif %}
+{% endblock %}

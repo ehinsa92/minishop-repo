@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ p.name }} - MiniShop{% endblock %}
+{% block content %}
+<h1>Edit product #{{ p.id }}</h1>
+<form method="post" class="box">
+  <label>Name <input name="name" value="{{ p.name }}" required></label>
+  <label>Description <textarea name="description" rows="3">{{ p.description }}</textarea></label>
+  <label>Price <input type="number" name="price" step="0.01" min="0" value="{{ p.price }}" required></label>
+  <label>Stock <input type="number" name="stock" min="0" value="{{ p.stock }}"></label>
+  <label>Image URL <input name="image_url" value="{{ p.image_url }}"></label>
+  <button>Save</button>
+  <a href="{{ url_for('admin_products') }}">Cancel</a>
+</form>
+{% endblock %}

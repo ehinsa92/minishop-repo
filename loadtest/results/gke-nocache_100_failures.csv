@@ -1,0 +1,8 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+POST,/checkout,CatchResponseError('checkout did not go through'),28,2026-12-06T02:28:34Z,2026-12-06T02:28:48Z
+GET,/,"ConnectionRefusedError(61, 'Connection refused')",172,2026-12-06T02:28:34Z,2026-12-06T02:28:39Z
+POST,/cart (add),"ConnectionRefusedError(61, 'Connection refused')",26,2026-12-06T02:28:34Z,2026-12-06T02:28:39Z
+POST,/,"ConnectionRefusedError(61, 'Connection refused')",4,2026-12-06T02:28:36Z,2026-12-06T02:28:38Z
+POST,/login,"ConnectionRefusedError(61, 'Connection refused')",15,2026-12-06T02:28:35Z,2026-12-06T02:28:39Z
+GET,/product/<id>,"ConnectionRefusedError(61, 'Connection refused')",63,2026-12-06T02:28:34Z,2026-12-06T02:28:39Z
+POST,/orders,CatchResponseError('checkout did not go through'),5,2026-12-06T02:28:35Z,2026-12-06T02:28:37Z

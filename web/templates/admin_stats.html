@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Usage stats - MiniShop{% endblock %}
+{% block content %}
+<h1>Usage stats</h1>
+<p class="muted">Counts since Redis was last emptied. /health is not counted.</p>
+
+{% for t in tables %}
+<h2>{{ t.service }}</h2>
+{% if t.error %}
+  <p class="flash">Could not load: {{ t.error }}</p>
+{% elif not t.endpoints %}
+  <p class="muted">No requests yet.</p>
+{% else %}
+<table>
+  <tr><th>Endpoint</th><th>Count</th><th>Avg ms</th><th>Errors</th></tr>
+  {% for name, s in t.endpoints.items() %}
+  <tr>
+    <td><code>{{ name }}</code></td>
+    <td>{{ s.count }}</td>
+    <td>{{ "%.1f"|format(s.avg_ms) }}</td>
+    <td>{{ s.errors }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+{% endfor %}
+{% endblock %}

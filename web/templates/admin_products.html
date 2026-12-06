@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Manage products - MiniShop{% endblock %}
+{% block content %}
+<h1>Manage products</h1>
+
+<h2>Add a product</h2>
+<form method="post" class="box">
+  <label>Name <input name="name" required></label>
+  <label>Description <textarea name="description" rows="2"></textarea></label>
+  <label>Price <input type="number" name="price" step="0.01" min="0" required></label>
+  <label>Stock <input type="number" name="stock" min="0" value="0"></label>
+  <label>Image URL (optional) <input name="image_url"></label>
+  <button>Add</button>
+</form>
+
+<h2>Current products</h2>
+<table>
+  <tr><th>ID</th><th>Name</th><th>Price</th><th>Stock</th><th></th></tr>
+  {% for p in products %}
+  <tr>
+    <td>{{ p.id }}</td>
+    <td>{{ p.name }}</td>
+    <td>${{ "%.2f"|format(p.price) }}</td>
+    <td>{{ p.stock }}</td>
+    <td>
+      <a class="button small" href="{{ url_for('admin_edit_product', product_id=p.id) }}">Edit</a>
+      <form method="post" class="inline" action="{{ url_for('admin_delete_product', product_id=p.id) }}"
+            onsubmit="return confirm('Delete this product?')">
+        <button class="small secondary">Delete</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

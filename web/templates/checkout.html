@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Checkout - MiniShop{% endblock %}
+{% block content %}
+<h1>Checkout</h1>
+<table>
+  <tr><th>Product</th><th>Qty</th><th>Subtotal</th></tr>
+  {% for l in lines %}
+  <tr><td>{{ l.product.name }}</td><td>{{ l.quantity }}</td><td>${{ "%.2f"|format(l.subtotal) }}</td></tr>
+  {% endfor %}
+  <tr class="total"><td colspan="2">Total</td><td>${{ "%.2f"|format(total) }}</td></tr>
+</table>
+<p class="muted">No real payment here, this is a class project.</p>
+<form method="post">
+  <button>Place order</button>
+</form>
+{% endblock %}

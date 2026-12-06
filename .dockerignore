@@ -1,0 +1,10 @@
+.git
+.env
+**/__pycache__
+**/*.pyc
+.venv
+venv
+k8s
+loadtest
+scripts
+*.md

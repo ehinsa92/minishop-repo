@@ -1,0 +1,68 @@
+# notifier: Kafka consumer + Socket.IO. Public (port 80 -> 5004) because the
+# admin's browser opens its websocket straight to this service.
+#
+# Must stay at exactly 1 replica: websocket sessions live in the pod's memory,
+# and with one pod we need no sticky sessions or shared message queue.
+# (No HPA for this one.)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notifier
+spec:
+  replicas: 1
+  # Recreate, not RollingUpdate: a rolling update would briefly run two
+  # notifiers, and a browser could end up on the one that isn't getting events.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: notifier
+  template:
+    metadata:
+      labels:
+        app: notifier
+    spec:
+      # stops Kubernetes adding variables like REDIS_PORT=tcp://... that
+      # would clash with our own settings
+      enableServiceLinks: false
+      containers:
+        - name: notifier
+          image: ${REGISTRY}/notifier:${TAG}
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 5004
+          envFrom:
+            - configMapRef:
+                name: minishop-config
+            - secretRef:
+                name: minishop-secret
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5004
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5004
+            initialDelaySeconds: 30
+            periodSeconds: 15
+            # generous so a busy pod under load isn't killed by mistake
+            timeoutSeconds: 3
+            failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notifier
+spec:
+  type: LoadBalancer
+  selector:
+    app: notifier
+  ports:
+    - port: 80
+      targetPort: 5004

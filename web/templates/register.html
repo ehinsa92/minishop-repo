@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Register - MiniShop{% endblock %}
+{% block content %}
+<h1>Create an account</h1>
+<form method="post" class="box">
+  <label>Email <input type="email" name="email" required></label>
+  <label>Password (6+ characters) <input type="password" name="password" minlength="6" required></label>
+  <button>Register</button>
+</form>
+{% endblock %}

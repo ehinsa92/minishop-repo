@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ p.name }} - MiniShop{% endblock %}
+{% block content %}
+<div class="product">
+  <img src="{{ p.image_url }}" alt="{{ p.name }}">
+  <div>
+    <h1>{{ p.name }}</h1>
+    <p class="price">${{ "%.2f"|format(p.price) }}</p>
+    <p>{{ p.description }}</p>
+    <p class="muted">{{ p.stock }} in stock</p>
+
+    {% if p.stock > 0 %}
+    <form method="post" action="{{ url_for('cart') }}">
+      <input type="hidden" name="product_id" value="{{ p.id }}">
+      <input type="hidden" name="action" value="add">
+      <input type="hidden" name="back" value="{{ url_for('product', product_id=p.id) }}">
+      <input type="number" name="quantity" value="1" min="1" max="{{ p.stock }}">
+      <button>Add to cart</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

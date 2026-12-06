@@ -1,0 +1,46 @@
+# OPTIONAL: autoscaling for catalog and web, the two services that get the
+# most traffic in the load test. Adds pods when average CPU goes over 50%
+# of the request (100m), removes them when it drops.
+#
+# Not applied by default. To use it:  WITH_HPA=yes ./scripts/deploy.sh
+# or just:  kubectl apply -f k8s/hpa.yaml
+#
+# Note: once this is on, the HPA owns the replica count (it can go down to 1
+# when idle even though the Deployments ask for 2).
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: catalog
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: catalog
+  minReplicas: 1
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: web
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: web
+  minReplicas: 1
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50

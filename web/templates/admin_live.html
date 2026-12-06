@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Live orders - MiniShop{% endblock %}
+{% block content %}
+<h1>Live orders</h1>
+<p class="muted">Status: <span id="status">connecting...</span></p>
+
+<div class="tiles">
+  <div class="tile"><span class="num" id="count">{{ summary.orders_total }}</span>orders</div>
+  <div class="tile"><span class="num">$<span id="revenue">{{ "%.2f"|format(summary.revenue) }}</span></span>revenue</div>
+</div>
+
+<h2>Recent</h2>
+<ul id="feed" class="feed">
+  <li class="muted" id="empty">Waiting for orders. Place one in another tab.</li>
+</ul>
+
+<script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+<script>
+  // The browser connects straight to the notifier service and sends the
+  // JWT in the auth payload. The notifier drops us if we are not an admin.
+  var socket = io({{ notifier_url|tojson }}, { auth: { token: {{ token|tojson }} } });
+  var count = {{ summary.orders_total }};
+  var revenue = {{ summary.revenue }};
+  var statusEl = document.getElementById("status");
+
+  socket.on("connect", function () { statusEl.textContent = "connected"; });
+  socket.on("disconnect", function () { statusEl.textContent = "disconnected"; });
+  socket.on("connect_error", function (err) {
+    statusEl.textContent = "could not connect (" + err.message + ")";
+  });
+
+  socket.on("order_created", function (order) {
+    count += 1;
+    revenue += order.total;
+    document.getElementById("count").textContent = count;
+    document.getElementById("revenue").textContent = revenue.toFixed(2);
+
+    var empty = document.getElementById("empty");
+    if (empty) empty.remove();
+
+    var names = order.items.map(function (it) { return it.quantity + " x " + it.name; });
+    var li = document.createElement("li");
+    li.className = "new";
+    // textContent, not innerHTML, so nothing in the order can inject HTML
+    li.textContent = "#" + order.order_id + "  " + order.user_email + "  $" +
+                     order.total.toFixed(2) + "  (" + names.join(", ") + ")";
+    var feed = document.getElementById("feed");
+    feed.insertBefore(li, feed.firstChild);
+  });
+</script>
+{% endblock %}

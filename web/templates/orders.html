@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Orders - MiniShop{% endblock %}
+{% block content %}
+<h1>{% if user.role == 'admin' %}All orders{% else %}Your orders{% endif %}</h1>
+{% for o in orders %}
+<div class="order">
+  <h3>Order #{{ o.order_id }} <span class="muted">{{ o.created_at.replace('T', ' ') }} UTC</span></h3>
+  {% if user.role == 'admin' %}<p class="muted">{{ o.user_email }}</p>{% endif %}
+  <ul>
+    {% for it in o["items"] %}
+    <li>{{ it.quantity }} x {{ it.name }} @ ${{ "%.2f"|format(it.price) }}</li>
+    {% endfor %}
+  </ul>
+  <p><strong>Total: ${{ "%.2f"|format(o.total) }}</strong></p>
+</div>
+{% else %}
+<p>No orders yet.</p>
+{% endfor %}
+{% endblock %}

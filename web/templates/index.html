@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Products</h1>
+<div class="grid">
+  {% for p in products %}
+  <a class="card" href="{{ url_for('product', product_id=p.id) }}">
+    <img src="{{ p.image_url }}" alt="{{ p.name }}">
+    <h3>{{ p.name }}</h3>
+    <p class="price">${{ "%.2f"|format(p.price) }}</p>
+    {% if p.stock == 0 %}<p class="muted">Out of stock</p>{% endif %}
+  </a>
+  {% else %}
+  <p>No products yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}
