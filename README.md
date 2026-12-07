@@ -278,6 +278,94 @@ An order looks like
 The footer of every page shows the `X-Cache` value from the last catalog call,
 so you can watch the cache work while clicking around.
 
+## Use cases with curl
+
+These use the local ports and `jq`. On GKE, port-forward first (see above).
+
+**1. Register and log in**
+
+```bash
+curl -s -X POST localhost:5001/register -H 'Content-Type: application/json' \
+  -d '{"email": "sam@example.com", "password": "secret12"}'
+# {"email":"sam@example.com","id":3,"role":"customer"}      (status 201)
+
+TOKEN=$(curl -s -X POST localhost:5001/login -H 'Content-Type: application/json' \
+  -d '{"email": "sam@example.com", "password": "secret12"}' | jq -r .token)
+
+curl -s localhost:5001/me -H "Authorization: Bearer $TOKEN"
+# {"email":"sam@example.com","id":3,"role":"customer"}
+```
+
+**2. Browse products and see the cache**
+
+```bash
+curl -s -D - -o /dev/null localhost:5002/products | grep X-Cache    # X-Cache: MISS (read MariaDB)
+curl -s -D - -o /dev/null localhost:5002/products | grep X-Cache    # X-Cache: HIT  (served from Redis)
+curl -s localhost:5002/products/1 | jq -c '{name, price, stock}'
+# {"name":"Ceramic Coffee Mug","price":12.99,"stock":240}
+```
+
+(If something already loaded the list in the last minute, the first call is a
+HIT too.)
+
+Entries live for `CACHE_TTL` seconds (60) and are deleted whenever a product or
+its stock changes.
+
+**3. Admin adds a product (and a customer can't)**
+
+```bash
+ADMIN=$(curl -s -X POST localhost:5001/login -H 'Content-Type: application/json' \
+  -d '{"email": "admin@minishop.local", "password": "admin123"}' | jq -r .token)
+
+curl -s -X POST localhost:5002/products -H "Authorization: Bearer $ADMIN" \
+  -H 'Content-Type: application/json' \
+  -d '{"name": "Wool Socks", "price": 8.50, "stock": 40, "description": "Warm."}'
+# {"description":"Warm.","id":13,"image_url":"https://placehold.co/400x300?text=Wool+Socks",
+#  "name":"Wool Socks","price":8.5,"stock":40}
+
+curl -s -o /dev/null -w '%{http_code}\n' -X POST localhost:5002/products \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"name": "x", "price": 1}'
+# 403   (customer)
+curl -s -o /dev/null -w '%{http_code}\n' -X POST localhost:5002/products \
+  -H 'Content-Type: application/json' -d '{"name": "x", "price": 1}'
+# 401   (no token)
+```
+
+**4. Check out**
+
+```bash
+curl -s -X POST localhost:5003/orders -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"items": [{"product_id": 1, "quantity": 2}, {"product_id": 4, "quantity": 1}]}'
+# {"created_at":"2026-12-03T02:43:16","items":[{"name":"Ceramic Coffee Mug","price":12.99,
+#  "product_id":1,"quantity":2},{"name":"Spiral Notebook",...}],"order_id":5,"total":32.73,
+#  "user_email":"sam@example.com"}
+
+curl -s localhost:5003/orders -H "Authorization: Bearer $TOKEN" | jq '.[0].total'
+# 32.73
+
+curl -s -X POST localhost:5003/orders -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' -d '{"items": [{"product_id": 1, "quantity": 99999}]}'
+# {"error":"not enough stock for Ceramic Coffee Mug"}      (status 409)
+```
+
+**5. Usage stats and the live summary**
+
+```bash
+curl -s localhost:5002/admin/stats -H "Authorization: Bearer $ADMIN" | jq
+# {
+#   "endpoints": {
+#     "GET /products": {"avg_ms": 2.9, "count": 3, "errors": 0},
+#     "POST /products": {"avg_ms": 11.4, "count": 3, "errors": 2},
+#     ...
+#   },
+#   "service": "catalog"
+# }
+
+curl -s localhost:5004/admin/summary -H "Authorization: Bearer $ADMIN"
+# {"orders_total": 5, "revenue": 131.4}
+```
+
 ## Kafka and websockets
 
 **Kafka** connects orders to notifier without them knowing about each other.

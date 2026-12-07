@@ -8,3 +8,5 @@ venv/
 .vscode/
 secret.yaml
 gke-run
+node_modules/
+presentation/
